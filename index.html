@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZUMAHEI PRO - Developer: Ibrohimov Jo'rabek</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #00d2ff; --secondary: #bc13fe; --accent: #ffd700; --danger: #ff4757; --bg: #020205; --glass: rgba(255, 255, 255, 0.08); --sakura: #ffb7c5; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', sans-serif; }
+        body { margin: 0; background: var(--bg); color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow: hidden; }
+        
+        /* SAKURA */
+        #sakura-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .petal { position: absolute; background: var(--sakura); border-radius: 150px 0 150px 150px; opacity: 0.7; filter: drop-shadow(0 0 4px pink); }
+
+        /* HUD */
+        .hud { display: none; width: 95%; margin-top: 20px; justify-content: space-between; align-items: center; z-index: 100; padding: 15px; background: var(--glass); backdrop-filter: blur(15px); border-radius: 25px; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .hearts { font-size: 24px; filter: drop-shadow(0 0 10px var(--danger)); letter-spacing: 5px; }
+        .badge { border: 1.5px solid var(--primary); padding: 6px 15px; border-radius: 50px; font-weight: 900; font-size: 14px; }
+
+        /* EKRANLAR */
+        .wrapper { width: 90%; max-width: 450px; margin-top: 30px; z-index: 100; position: relative; }
+        .screen { display: none; flex-direction: column; text-align: center; }
+        .screen.active { display: flex; animation: vIn 0.5s ease; }
+        @keyframes vIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn { background: var(--glass); border: 2px solid var(--primary); color: white; padding: 18px; margin: 10px 0; border-radius: 20px; font-weight: 800; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .btn:active { transform: scale(0.94); background: var(--primary); color: #000; }
+        .btn-p { border-color: var(--secondary); color: var(--secondary); }
+        input { background: rgba(255,255,255,0.06); border: 2px solid var(--primary); padding: 18px; border-radius: 15px; color: white; font-size: 20px; text-align: center; width: 100%; margin-bottom: 20px; }
+
+        /* DEVELOPER CARD */
+        .dev-card { margin-top: 40px; padding: 25px; border-radius: 30px; background: linear-gradient(135deg, rgba(188, 19, 254, 0.1), rgba(0, 210, 255, 0.1)); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); animation: glow 4s infinite alternate; }
+        @keyframes glow { from { box-shadow: 0 0 10px rgba(188, 19, 254, 0.2); } to { box-shadow: 0 0 30px rgba(0, 210, 255, 0.4); } }
+        .dev-name { font-size: 22px; font-weight: 900; background: linear-gradient(90deg, #bc13fe, #ffffff, #00d2ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .glass { background: var(--glass); border-radius: 25px; padding: 25px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div id="sakura-canvas"></div>
+    <div class="hud" id="hud">
+        <div class="hearts" id="h-box">❤️❤️❤️</div>
+        <div style="display:flex;gap:10px;">
+            <div class="badge">ŽÉ: <span id="z-val">0</span></div>
+            <div class="badge" style="border-color:var(--accent)">XP: <span id="x-val">0</span></div>
+        </div>
+    </div>
+    <div class="wrapper">
+        <div id="s-auth" class="screen">
+            <h1 style="color:var(--primary); font-size: 35px;">ZUMAHEI PRO</h1>
+            <input type="text" id="i-name" placeholder="Ismingiz...">
+            <button class="btn" onclick="e.login()">START</button>
+        </div>
+        <div id="s-lobby" class="screen">
+            <button class="btn" onclick="e.start()">Ingliz tilidan test</button>
+            <button class="btn" onclick="e.nav('s-market')">Market</button>
+            <button class="btn" onclick="e.stats()">Reyting</button>
+            <button class="btn btn-p" onclick="e.prof()">Profil 👤</button>
+            <div class="dev-card">
+                <small style="letter-spacing:3px; color:var(--primary)">DEVELOPER</small>
+                <div class="dev-name">IBROHIMOV JO'RABEK </div>
+            </div>
+        </div>
+        <div id="s-quiz" class="screen">
+            <div id="q-c" style="color:var(--accent);margin-bottom:10px;">Savol: 1/50</div>
+            <div class="glass"><h2 id="q-w" style="font-size:45px">--</h2><input type="text" id="i-ans" placeholder="Javob..."><button class="btn" style="width:100%" onclick="e.check()">SUBMIT</button></div>
+        </div>
+        <div id="s-prof" class="screen">
+            <div class="glass"><h3 id="p-n">--</h3><p id="p-i" style="color:var(--primary)">ID: --</p>
+            <div style="display:flex;justify-content:space-around;"><div><small>XP</small><br><b id="p-x">0</b></div><div><small>ŽÉ</small><br><b id="p-z">0</b></div></div></div>
+            <button class="btn" onclick="e.nav('s-lobby')">BACK</button>
+        </div>
+        <div id="s-market" class="screen"><h2>MARKET</h2><div class="glass"><button class="btn" style="width:100%" onclick="e.buy(20, 180)">2x XP (3 MIN)</button></div><button class="btn" onclick="e.nav('s-lobby')">BACK</button></div>
+        <div id="s-stats" class="screen"><h2>RANKING</h2><div class="glass" id="l-list"></div><button class="btn" onclick="e.nav('s-lobby')">BACK</button></div>
+        <div id="s-win" class="screen"><div class="glass"><h2 style="color:var(--accent)">MUKAMMAL! 😁</h2><p id="f-t">00:00</p></div><button class="btn" onclick="location.reload()">RESTART</button></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+        import { getDatabase, ref, set, get, update, onValue, child } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-database.js";
+
+        const cfg = { 
+            apiKey: "AIzaSyC-tl_-UIFBM_1sjIbxCg3kQUPiXKFACDE", 
+            authDomain: "zumahei.firebaseapp.com", 
+            projectId: "zumahei", 
+            storageBucket: "zumahei.firebasestorage.app", 
+            messagingSenderId: "1054782148902", 
+            appId: "1:1054782148902:web:ed1be4fedbd8089271b1e7", 
+            databaseURL: "https://zumahei-default-rtdb.firebaseio.com" 
+        };
+
+        const app = initializeApp(cfg); 
+        const db = getDatabase(app);
+        
+        const bank = [
+            {en:"Apple",uz:"olma"},{en:"Book",uz:"kitob"},{en:"Water",uz:"suv"},
+            {en:"Sun",uz:"quyosh"},{en:"Moon",uz:"oy"},{en:"Sky",uz:"osmon"},
+            {en:"Friend",uz:"do'st"},{en:"School",uz:"maktab"},{en:"Car",uz:"mashina"},
+            {en:"Time",uz:"vaqt"},{en:"Money",uz:"pul"},{en:"Work",uz:"ish"}
+        ];
+
+        window.e = {
+            s: { n: localStorage.getItem('z_u')||"", i: "01", x: 0, z: 0, h: 3 },
+            ci: 0, st: 0, b: 0,
+
+            init() { 
+                this.sakura(); 
+                this.auth(); 
+                document.getElementById('i-ans').onkeypress = (ev) => { if(ev.key === 'Enter') this.check(); };
+            },
+
+            sakura() { 
+                const st = document.getElementById('sakura-canvas'); 
+                setInterval(() => { 
+                    const p = document.createElement('div'); p.className='petal'; 
+                    const sz = Math.random()*8+7; p.style.width=sz+'px'; p.style.height=sz+'px'; p.style.left=Math.random()*100+'vw'; 
+                    const dur=Math.random()*5+9; 
+                    p.animate([{transform:`translateY(-20px) rotate(0deg)`,opacity:0},{opacity:0.7,offset:0.1},{transform:`translateY(105vh) rotate(600deg)`,opacity:0}],{duration:dur*1000,easing:'linear'}); 
+                    st.appendChild(p); setTimeout(()=>p.remove(),dur*1000); 
+                }, 280); 
+            },
+
+            async auth() { 
+                if(this.s.n) { 
+                    const sn = await get(child(ref(db), `users/${this.s.n}`)); 
+                    if(sn.exists()) { 
+                        Object.assign(this.s, sn.val()); 
+                        this.upd(); 
+                        this.nav('s-lobby'); 
+                    } else this.nav('s-auth'); 
+                } else this.nav('s-auth'); 
+            },
+
+            async login() { 
+                const n = document.getElementById('i-name').value.trim(); 
+                if(!n) return alert("Ism kiriting!"); 
+                const cSnap = await get(child(ref(db), 'stats/totalUsers'));
+                const nid = (cSnap.val() || 0) + 1;
+                const fId = "PRO-" + nid.toString().padStart(4, '0');
+                await set(ref(db, `users/${n}`), { name: n, id: fId, xp: 0, ze: 0 }); 
+                await set(ref(db, 'stats/totalUsers'), nid);
+                this.s={n:n,i:fId,x:0,z:0,h:3}; 
+                localStorage.setItem('z_u', n); 
+                this.nav('s-lobby'); 
+            },
+
+            nav(id) { 
+                document.querySelectorAll('.screen').forEach(l=>l.classList.remove('active')); 
+                document.getElementById(id).classList.add('active'); 
+                document.getElementById('hud').style.display=(id==='s-auth')?'none':'flex'; 
+            },
+
+            start() { 
+                this.ci=0; this.s.h=3; this.st=Date.now(); 
+                this.upd(); this.rnd(); this.nav('s-quiz'); 
+            },
+
+            rnd() { 
+                document.getElementById('h-box').innerText="❤️".repeat(this.s.h); 
+                document.getElementById('q-w').innerText=bank[this.ci].en; 
+                document.getElementById('q-c').innerText=`Savol: ${this.ci+1}/50`; 
+                document.getElementById('i-ans').value=""; document.getElementById('i-ans').focus(); 
+            },
+
+            check() { 
+                const a=document.getElementById('i-ans').value.toLowerCase().trim(); 
+                if(a===bank[this.ci].uz) { 
+                    this.s.z+=0.5; this.s.x+=(this.b>Date.now())?50:25; 
+                    this.ci++; 
+                    if(this.ci>=bank.length) this.win(); else this.rnd(); 
+                } else { 
+                    this.s.h--; 
+                    if(this.s.h<=0) { alert("Yuraklar tugadi!"); this.nav('s-lobby'); } else this.rnd(); 
+                } 
+                this.upd(); this.sync(); 
+            },
+
+            win() { 
+                confetti(); 
+                const t=Math.floor((Date.now()-this.st)/1000); 
+                document.getElementById('f-t').innerText=`${Math.floor(t/60)}:${(t%60).toString().padStart(2,'0')}`; 
+                this.nav('s-win'); 
+            },
+
+            upd() { 
+                document.getElementById('z-val').innerText=this.s.z.toFixed(1); 
+                document.getElementById('x-val').innerText=Math.floor(this.s.x); 
+            },
+
+            sync() { update(ref(db, `users/${this.s.n}`), { xp: this.s.x, ze: this.s.z }); },
+
+            prof() { 
+                document.getElementById('p-n').innerText=this.s.n; 
+                document.getElementById('p-i').innerText="ID: "+this.s.i; 
+                document.getElementById('p-x').innerText=Math.floor(this.s.x); 
+                document.getElementById('p-z').innerText=this.s.z.toFixed(1); 
+                this.nav('s-prof'); 
+            },
+
+            stats() { 
+                const l=document.getElementById('l-list'); l.innerHTML="Yuklanmoqda..."; 
+                this.nav('s-stats'); 
+                onValue(ref(db, 'users'), (s) => { 
+                    const d=s.val(); if(!d) return; 
+                    const so=Object.values(d).sort((a,b)=>b.xp-a.xp).slice(0, 10); 
+                    l.innerHTML = so.map((u,i)=>`<div style="display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #333"><span>#${i+1} ${u.name}</span><b>${Math.floor(u.xp)} XP</b></div>`).join(''); 
+                }, { onlyOnce: true }); 
+            },
+
+            buy(c, sc) { 
+                if(this.s.z>=c) { 
+                    this.s.z-=c; this.b=Date.now()+(sc*1000); 
+                    this.upd(); this.sync(); alert("Boost faollashdi!"); 
+                } else alert("ŽÉ yetarli emas!");
+            }
+        };
+
+        e.init();
+    </script>
+</body>
+</html>
